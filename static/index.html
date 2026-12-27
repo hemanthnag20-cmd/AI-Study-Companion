@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Study Companion</title>
+<style>
+:root{--bg:#f6f7fb;--ink:#1f2937;--mut:#6b7280;--pri:#1f3a8a;--acc:#e9a21b;--ok:#15803d;--bad:#b91c1c;--line:#e5e7eb}
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--pri);color:#fff;padding:12px 24px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:18px;margin:0}header span{font-size:13px;opacity:.9}header button{margin-left:10px}
+nav{display:flex;gap:2px;padding:8px 24px 0;border-bottom:1px solid var(--line);background:#fff;flex-wrap:wrap}
+nav button{border:0;background:none;padding:10px 14px;font-size:14px;cursor:pointer;color:var(--mut);border-bottom:3px solid transparent}
+nav button.on{color:var(--pri);border-color:var(--acc);font-weight:600}
+main{max-width:1000px;margin:18px auto;padding:0 16px}section{display:none}section.on{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+input[type=text],input[type=password],input[type=email],input[type=date],input[type=number],select{padding:9px;border:1px solid var(--line);border-radius:6px;font-size:14px}
+input.w{width:100%}button.p{background:var(--pri);color:#fff;border:0;padding:9px 16px;border-radius:6px;cursor:pointer;font-size:14px}
+button.p:disabled{opacity:.5}button.s{background:#fff;border:1px solid var(--line);padding:6px 10px;border-radius:6px;cursor:pointer}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mut{color:var(--mut);font-size:13px}
+.msg{padding:10px 12px;border-radius:8px;margin:8px 0;white-space:pre-wrap;line-height:1.5}.u{background:#e0e7ff}.a{background:#f3f4f6}
+.src{font-size:12.5px;border-left:3px solid var(--acc);padding:4px 8px;margin:6px 0;background:#fffbeb}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.cols{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr!important}}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:#e5e7eb;margin-right:4px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+.bar{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.tile{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.tile b{font-size:24px;display:block}label.opt{display:block;padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin:5px 0;cursor:pointer}
+#login{max-width:380px;margin:60px auto}#login input{width:100%;margin:5px 0}.hide{display:none!important}
+</style></head><body>
+<div id="login" class="card"><h2 style="margin-top:0">AI Study Companion</h2>
+<div id="regOnly" class="hide"><input id="rn" type="text" placeholder="Your name"></div>
+<input id="re" type="email" placeholder="Email"><input id="rp" type="password" placeholder="Password (8+ characters)">
+<div id="regOnly2" class="hide"><select id="rr" style="width:100%;margin:5px 0"><option value="student">I am a student</option><option value="teacher">I am a teacher</option></select>
+<input id="rc" type="text" placeholder="Teacher invite code (teachers only)"></div>
+<button class="p" id="lgBtn" style="width:100%;margin-top:6px">Log in</button>
+<p class="mut" style="text-align:center"><a href="#" id="swap">Create an account</a></p><p class="bad" id="lgErr"></p></div>
+<div id="app" class="hide"><header><h1>AI Study Companion</h1><span><span id="who"></span><button class="s" id="out">Log out</button></span></header>
+<nav id="nav"></nav><main>
+<section id="docs"><div class="card"><h3>Your documents</h3><div class="row"><input type="file" id="file" accept=".pdf" multiple>
+<label class="mut hide" id="shareLbl"><input type="checkbox" id="share"> Share with all students</label><button class="p" id="upBtn">Upload and index</button></div>
+<p class="mut" id="upMsg">Upload text or scanned PDFs. Scanned pages are read with OCR. Tick the ones you want to search.</p></div>
+<div class="card"><table id="docTable"></table></div></section>
+
+<section id="chat"><div class="card"><div class="row"><select id="mode"><option value="hybrid_rerank">Hybrid + reranker</option><option value="hybrid">Hybrid (BM25 + vectors)</option><option value="dense">Vectors only</option><option value="bm25">Keywords only</option></select>
+<label class="mut"><input type="checkbox" id="cmp"> Compare with plain chatbot</label><label class="mut"><input type="checkbox" id="spk"> Read answers aloud</label>
+<button class="s" id="sum">Summarise selected</button><button class="s" id="clr">Clear chat</button></div>
+<p class="mut">Ask in English, Kannada or Hindi. Use the microphone to speak. Follow-up questions use the chat history.</p><div id="log"></div>
+<div class="row" style="margin-top:10px"><input type="text" class="w" id="q" placeholder="Ask a question about your notes..." style="flex:1"><select id="lang"><option value="en-IN">EN</option><option value="kn-IN">KN</option><option value="hi-IN">HI</option></select>
+<button class="s" id="mic">Mic</button><button class="p" id="send">Ask</button></div></div></section>
+
+<section id="quiz"><div class="card"><div class="row"><input type="text" id="topic" style="min-width:280px" placeholder="Topic (empty = adaptive: your weakest topic)">
+<button class="p" id="qgen">Generate quiz</button><button class="s" id="qrev">Review due questions</button><button class="s" id="fc">Download flashcards (Anki)</button></div>
+<p class="mut" id="qinfo"></p><div id="qlist"></div></div></section>
+
+<section id="exam"><div class="card"><h3>Question paper generator</h3><div class="row"><input type="text" id="etopic" placeholder="Topic (optional)">
+<label class="mut">2-mark x <input type="number" id="c2" value="5" min="0" max="10" style="width:60px"></label>
+<label class="mut">5-mark x <input type="number" id="c5" value="3" min="0" max="10" style="width:60px"></label>
+<label class="mut">10-mark x <input type="number" id="c10" value="1" min="0" max="10" style="width:60px"></label><button class="p" id="egen">Generate paper</button></div>
+<p class="mut" id="einfo"></p><div id="epaper"></div></div></section>
+
+<section id="plan"><div class="card"><h3>Study planner</h3><div class="row"><label class="mut">Exam date <input type="date" id="pdate"></label>
+<label class="mut">Minutes per day <input type="number" id="pmin" value="90" min="30" max="480" style="width:80px"></label><button class="p" id="pgo">Make my plan</button></div>
+<p class="mut" id="pinfo">The plan gives more time to the topics you get wrong in quizzes.</p><div id="pout"></div></div></section>
+
+<section id="dash"><div class="tiles" id="tiles"></div><div class="card" style="margin-top:14px"><h3>Topics (weakest first)</h3><table id="topics"></table></div>
+<div class="card"><h3>Accuracy by day</h3><table id="daily"></table></div></section>
+
+<section id="teach"><div class="card"><h3>Class view: topics students struggle with</h3><p class="mut" id="tinfo"></p><table id="ctopics"></table></div>
+<div class="card"><h3>System performance</h3><table id="metrics"></table></div></section>
+</main></div>
+<script>
+const $=id=>document.getElementById(id);let user=null,history=[],regMode=false;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tok=()=>localStorage.getItem('token');
+async function api(url,opt={}){opt.headers=Object.assign({},opt.headers,tok()?{Authorization:'Bearer '+tok()}:{});
+ const r=await fetch(url,opt);const j=await r.json().catch(()=>({}));
+ if(r.status===401&&tok()){logout();}
+ if(!r.ok)throw new Error(typeof j.detail==='string'?j.detail:r.statusText);return j}
+const post=(u,b)=>api(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+function setReg(on){regMode=on;['regOnly','regOnly2'].forEach(i=>$(i).classList.toggle('hide',!on));$('lgBtn').textContent=on?'Create account':'Log in';$('swap').textContent=on?'I already have an account':'Create an account'}
+$('swap').onclick=e=>{e.preventDefault();setReg(!regMode)};
+$('lgBtn').onclick=async()=>{$('lgErr').textContent='';try{
+ const r=regMode?await post('/api/auth/register',{email:$('re').value,name:$('rn').value,password:$('rp').value,role:$('rr').value,invite_code:$('rc').value}):await post('/api/auth/login',{email:$('re').value,password:$('rp').value});
+ localStorage.setItem('token',r.token);start(r.user)}catch(e){$('lgErr').textContent=e.message}};
+function logout(){localStorage.removeItem('token');user=null;$('app').classList.add('hide');$('login').classList.remove('hide')}
+$('out').onclick=logout;
+function start(u){user=u;$('login').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=u.name+' ('+u.role+')';
+ const tabs=[['docs','Documents'],['chat','Ask'],['quiz','Quiz'],['exam','Exam paper'],['plan','Planner'],['dash','Dashboard']];if(u.role==='teacher'){tabs.push(['teach','Teacher']);$('shareLbl').classList.remove('hide')}
+ $('nav').innerHTML=tabs.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join('');show('docs');loadDocs()}
+function show(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ if(t==='dash')loadDash();if(t==='teach')loadTeach()}
+$('nav').onclick=e=>{if(e.target.dataset.t)show(e.target.dataset.t)};
+const sel=()=>[...document.querySelectorAll('.dsel:checked')].map(c=>c.value);
+async function loadDocs(){const d=await api('/api/documents');
+ $('docTable').innerHTML='<tr><th></th><th>Name</th><th>Pages</th><th>Chunks</th><th>OCR pages</th><th>Owner</th><th></th></tr>'+d.map(x=>`<tr><td><input type="checkbox" class="dsel" value="${x.id}" checked></td><td>${esc(x.name)}${x.shared?' <span class="tag">shared</span>':''}</td><td>${x.pages}</td><td>${x.chunks}</td><td>${x.ocr_pages}</td><td>${x.owner_id===user.id?'you':'teacher'}</td><td>${x.owner_id===user.id?`<button class="s" onclick="delDoc('${x.id}')">Delete</button>`:''}</td></tr>`).join('')||'<tr><td class="mut">No documents yet.</td></tr>'}
+async function delDoc(id){if(confirm('Delete this document?')){await api('/api/documents/'+id,{method:'DELETE'});loadDocs()}}
+$('upBtn').onclick=async()=>{const f=$('file').files;if(!f.length)return;const fd=new FormData();[...f].forEach(x=>fd.append('files',x));fd.append('shared',$('share').checked);
+ $('upBtn').disabled=true;$('upMsg').textContent='Indexing... scanned pages are read with OCR, and the first upload loads the models, so this can take a minute.';
+ try{const r=await api('/api/upload',{method:'POST',body:fd});$('upMsg').textContent=r.results.map(x=>x.error?`${x.name}: ${x.error}`:`${x.name}: ${x.pages} pages, ${x.chunks} chunks${x.ocr_pages?', '+x.ocr_pages+' read with OCR':''}`).join(' | ');loadDocs()}catch(e){$('upMsg').textContent='Error: '+e.message}$('upBtn').disabled=false};
+const srcHtml=cs=>(cs||[]).map(c=>`<div class="src"><b>[${c.n}] ${esc(c.doc)}, page ${c.page}</b><br>${esc(c.snippet)}</div>`).join('');
+function ragHtml(r){const m=`<span class="tag">${r.mode}</span><span class="tag">best similarity ${r.best_similarity==null?'-':r.best_similarity.toFixed(2)}</span>`+(r.found?'':'<span class="tag bad">refused</span>');
+ return `<div>${esc(r.answer)}</div>${srcHtml(r.citations)}<div class="mut">${m}${r.search_query?'searched for: '+esc(r.search_query):''}</div>`}
+function speak(t){if($('spk').checked&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(t.replace(/\[\d+\]/g,''));u.lang=$('lang').value;speechSynthesis.speak(u)}}
+async function send(){const q=$('q').value.trim();if(!q)return;$('q').value='';const log=$('log');
+ log.insertAdjacentHTML('beforeend',`<div class="msg u">${esc(q)}</div>`);const h=document.createElement('div');h.className='msg a';h.textContent='Thinking...';log.appendChild(h);
+ const body={question:q,doc_ids:sel(),history,mode:$('mode').value};
+ try{if($('cmp').checked){const r=await post('/api/compare',body);h.className='';h.innerHTML=`<div class="cols"><div class="msg a"><b>Plain chatbot (no notes)</b><br>${esc(r.plain)}</div><div class="msg a"><b>RAG (your notes)</b><br>${ragHtml(r.rag)}</div></div>`;history.push({role:'user',content:q},{role:'assistant',content:r.rag.answer});speak(r.rag.answer)}
+ else{const r=await post('/api/ask',body);h.innerHTML=ragHtml(r);history.push({role:'user',content:q},{role:'assistant',content:r.answer});speak(r.answer)}}
+ catch(e){h.innerHTML='<span class="bad">'+esc(e.message)+'</span>'}history=history.slice(-8)}
+$('send').onclick=send;$('q').onkeydown=e=>{if(e.key==='Enter')send()};$('clr').onclick=()=>{$('log').innerHTML='';history=[]};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('mic').onclick=()=>{if(!SR){alert('Speech input is not supported in this browser. Try Chrome or Edge.');return}const r=new SR();r.lang=$('lang').value;r.onresult=e=>{$('q').value=e.results[0][0].transcript;send()};r.start()};
+$('sum').onclick=async()=>{const h=document.createElement('div');h.className='msg a';h.textContent='Summarising...';$('log').appendChild(h);
+ try{const r=await post('/api/summarize',{doc_ids:sel()});h.innerHTML=esc(r.summary)+`<div class="mut">Pages used: ${r.pages.join(', ')}</div>`}catch(e){h.textContent=e.message}};
+function renderQs(qs){$('qlist').innerHTML=qs.map((q,i)=>`<div class="card"><b>Q${i+1}. ${esc(q.question)}</b> <span class="tag">${esc(q.topic)}</span>`+q.options.map((o,j)=>`<label class="opt"><input type="radio" name="o${q.id}" value="${j}"> ${esc(o)}</label>`).join('')+`<button class="s" onclick="check(${q.id})">Check</button><div id="fb${q.id}"></div></div>`).join('')}
+async function check(id){const v=document.querySelector(`input[name=o${id}]:checked`);if(!v)return;const r=await post('/api/quiz/answer',{question_id:id,choice:+v.value});
+ $('fb'+id).innerHTML=`<p class="${r.correct?'ok':'bad'}"><b>${r.correct?'Correct':'Not quite'}</b> (correct option: ${'ABCD'[r.answer_index]}). ${esc(r.explanation)} ${r.page?'(page '+r.page+')':''}<br><span class="mut">Next review in ${r.next_review_in_days} day(s).</span></p>`}
+$('qgen').onclick=async()=>{$('qinfo').textContent='Generating and verifying questions...';$('qlist').innerHTML='';
+ try{const r=await post('/api/quiz',{doc_ids:sel(),topic:$('topic').value.trim()||null,n:5});$('qinfo').textContent=(r.adaptive?'Adaptive: targeting your weakest topic "'+r.topic+'". ':'Topic: '+(r.topic||'whole notes')+'. ')+(r.generated!=null?`${r.verified} of ${r.generated} questions passed verification.`:r.note||'');renderQs(r.questions)}catch(e){$('qinfo').textContent=e.message}};
+$('qrev').onclick=async()=>{const r=await api('/api/quiz/review');$('qinfo').textContent=r.questions.length?'Questions due for review:':'Nothing due right now.';renderQs(r.questions)};
+$('fc').onclick=async()=>{const r=await fetch('/api/flashcards.tsv',{headers:{Authorization:'Bearer '+tok()}});const b=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='flashcards.tsv';a.click()};
+$('egen').onclick=async()=>{const sections=[[2,'c2'],[5,'c5'],[10,'c10']].map(([m,id])=>({marks:m,count:+$(id).value})).filter(s=>s.count>0);$('einfo').textContent='Writing the paper from your notes...';$('epaper').innerHTML='';
+ try{const r=await post('/api/exam',{doc_ids:sel(),topic:$('etopic').value.trim()||null,sections});$('einfo').textContent=r.paper.length?`${r.produced} of ${r.requested} questions, ${r.total_marks} marks in total.`:(r.note||'No questions were produced.');
+ $('epaper').innerHTML=r.paper.map(p=>`<div class="card"><b>Q${p.no}. ${esc(p.question)}</b> <span class="tag">${p.marks} marks</span><details><summary class="mut">Answer outline${p.pages.length?' (pages '+p.pages.join(', ')+')':''}</summary>${esc(p.answer_outline)}</details></div>`).join('')}catch(e){$('einfo').textContent=e.message}};
+$('pgo').onclick=async()=>{try{const r=await post('/api/plan',{exam_date:$('pdate').value,minutes_per_day:+$('pmin').value});
+ $('pinfo').textContent=r.based_on_topics?`Plan based on ${r.based_on_topics} topic(s) from your quiz results.`:'Take some quizzes first so the plan can target your weak topics. This is a general plan.';
+ $('pout').innerHTML=r.days.map(d=>`<div class="card"><b>${d.date}</b><ul>${d.tasks.map(t=>`<li>${esc(t.task)} <span class="mut">(${t.minutes} min)</span></li>`).join('')}</ul></div>`).join('')}catch(e){$('pinfo').textContent=e.message}};
+async function loadDash(){const d=await api('/api/dashboard');
+ $('tiles').innerHTML=[['Questions made',d.questions_generated],['Attempts',d.attempts],['Accuracy',d.accuracy==null?'-':Math.round(d.accuracy*100)+'%'],['Due for review',d.due_for_review]].map(t=>`<div class="tile"><b>${t[1]}</b>${t[0]}</div>`).join('');
+ $('topics').innerHTML='<tr><th>Topic</th><th>Attempts</th><th>Accuracy</th><th style="width:30%"></th></tr>'+d.topics.map(t=>`<tr><td>${esc(t.topic)}</td><td>${t.attempts}</td><td>${Math.round(t.accuracy*100)}%</td><td><div class="bar"><i style="width:${t.accuracy*100}%"></i></div></td></tr>`).join('');
+ $('daily').innerHTML='<tr><th>Date</th><th>Attempts</th><th>Accuracy</th></tr>'+d.daily.map(x=>`<tr><td>${x.date}</td><td>${x.attempts}</td><td>${Math.round(x.accuracy*100)}%</td></tr>`).join('')}
+async function loadTeach(){const c=await api('/api/class/dashboard');$('tinfo').textContent=`${c.active_students} student(s) have attempted questions. Names are not shown.`;
+ $('ctopics').innerHTML='<tr><th>Topic</th><th>Students</th><th>Attempts</th><th>Class accuracy</th><th style="width:25%"></th></tr>'+c.topics.map(t=>`<tr><td>${esc(t.topic)}</td><td>${t.students}</td><td>${t.attempts}</td><td>${Math.round(t.accuracy*100)}%</td><td><div class="bar"><i style="width:${t.accuracy*100}%"></i></div></td></tr>`).join('');
+ const m=await api('/api/metrics');$('metrics').innerHTML='<tr><th>Route</th><th>Calls</th><th>Average</th><th>95th percentile</th><th>Errors</th></tr>'+m.routes.map(r=>`<tr><td>${esc(r.route)}</td><td>${r.count}</td><td>${r.avg_ms} ms</td><td>${r.p95_ms} ms</td><td>${r.errors}</td></tr>`).join('')}
+(async()=>{if(tok()){try{start(await api('/api/auth/me'))}catch(e){}}})();
+</script></body></html>

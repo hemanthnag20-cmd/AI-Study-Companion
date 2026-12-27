@@ -1,0 +1,14 @@
+.env
+venv/
+__pycache__/
+data/chroma/
+data/uploads/
+data/study.db
+data/secret.key
+*.pyc
+data/
+vector_db/
+venv/
+.env
+/notes.pdf
+/test_*.py

@@ -1,0 +1,5 @@
+config,hit_rate_at_k,hits,total
+dense,0.95,19,20
+bm25,0.9,18,20
+hybrid,1.0,20,20
+hybrid_rerank,1.0,20,20
